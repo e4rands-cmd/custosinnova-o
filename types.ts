@@ -9,7 +9,7 @@ export interface CostItem {
   designation: string;
   amount: number;
   frequency: Frequency;
-  category: string; // e.g., "Legal", "Infraestrutura", "Pessoal"
+  category: string;
 }
 
 export interface FinancialSummary {
@@ -17,4 +17,11 @@ export interface FinancialSummary {
   totalMonthly: number;
   totalAnnual: number;
   firstYearProjection: number;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  created_at: string;
+  mfa_enabled: boolean;
 }

@@ -1,21 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CostItem } from './types';
 import TabInput from './components/TabInput';
 import TabList from './components/TabList';
 import TabCharts from './components/TabCharts';
 import TabSummary from './components/TabSummary';
-import { LayoutDashboard, ListTodo, PieChart, FileText, Briefcase } from 'lucide-react';
+import TwoFactorSetup from './components/TwoFactorSetup';
+import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './contexts/AuthContext';
+import { costsService } from './services/costsService';
+import { LayoutDashboard, ListTodo, PieChart, FileText, Briefcase, Settings, LogOut, Shield } from 'lucide-react';
 
-function App() {
+function AppContent() {
+  const { user, signOut } = useAuth();
   const [costs, setCosts] = useState<CostItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'input' | 'list' | 'charts' | 'summary'>('input');
+  const [activeTab, setActiveTab] = useState<'input' | 'list' | 'charts' | 'summary' | 'settings'>('input');
+  const [loading, setLoading] = useState(true);
 
-  const handleAddCost = (cost: CostItem) => {
-    setCosts([...costs, cost]);
+  useEffect(() => {
+    loadCosts();
+  }, [user]);
+
+  const loadCosts = async () => {
+    if (!user) return;
+    setLoading(true);
+    const { data, error } = await costsService.getAll();
+    if (!error) setCosts(data);
+    setLoading(false);
   };
 
-  const handleDeleteCost = (id: string) => {
-    setCosts(costs.filter(cost => cost.id !== id));
+  const handleAddCost = async (cost: Omit<CostItem, 'id'>) => {
+    const { data, error } = await costsService.add(cost);
+    if (!error && data) {
+      setCosts([data, ...costs]);
+    }
+  };
+
+  const handleDeleteCost = async (id: string) => {
+    const { error } = await costsService.remove(id);
+    if (!error) {
+      setCosts(costs.filter(cost => cost.id !== id));
+    }
   };
 
   const tabs = [
@@ -23,6 +47,7 @@ function App() {
     { id: 'list', label: 'Lista Detalhada', icon: ListTodo },
     { id: 'charts', label: 'Gráficos', icon: PieChart },
     { id: 'summary', label: 'Resumo & Análise', icon: FileText },
+    { id: 'settings', label: 'Definições', icon: Settings },
   ];
 
   return (
@@ -42,7 +67,7 @@ function App() {
             </div>
             
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex space-x-1">
+            <nav className="hidden md:flex items-center space-x-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -62,11 +87,19 @@ function App() {
                   </button>
                 );
               })}
+              <div className="ml-4 pl-4 border-l border-slate-200">
+                <button
+                  onClick={signOut}
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             </nav>
           </div>
         </div>
         
-        {/* Mobile Navigation (Bottom Tabs style mostly, but here just a scrollable bar) */}
+        {/* Mobile Navigation */}
         <div className="md:hidden overflow-x-auto scrollbar-hide border-t border-slate-100">
           <div className="flex space-x-4 px-4 py-3 min-w-max">
             {tabs.map((tab) => {
@@ -88,6 +121,12 @@ function App() {
                 </button>
               );
             })}
+            <button
+              onClick={signOut}
+              className="flex items-center gap-2 px-3 py-2 text-sm text-slate-500 hover:text-red-600"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -95,10 +134,40 @@ function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {activeTab === 'input' && <TabInput onAddCost={handleAddCost} />}
-          {activeTab === 'list' && <TabList costs={costs} onDeleteCost={handleDeleteCost} />}
-          {activeTab === 'charts' && <TabCharts costs={costs} />}
-          {activeTab === 'summary' && <TabSummary costs={costs} />}
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : (
+            <>
+              {activeTab === 'input' && <TabInput onAddCost={handleAddCost} />}
+              {activeTab === 'list' && <TabList costs={costs} onDeleteCost={handleDeleteCost} />}
+              {activeTab === 'charts' && <TabCharts costs={costs} />}
+              {activeTab === 'summary' && <TabSummary costs={costs} />}
+              {activeTab === 'settings' && (
+                <div className="max-w-2xl mx-auto space-y-6">
+                  <div className="flex items-center gap-3 mb-6">
+                    <Settings className="w-6 h-6 text-slate-700" />
+                    <h2 className="text-xl font-bold text-slate-800">Definições</h2>
+                  </div>
+                  
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 bg-slate-100 rounded-lg">
+                        <Shield className="w-5 h-5 text-slate-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-slate-800">Conta</h3>
+                        <p className="text-sm text-slate-500">{user?.email}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <TwoFactorSetup />
+                </div>
+              )}
+            </>
+          )}
         </div>
       </main>
 
@@ -109,6 +178,14 @@ function App() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <ProtectedRoute>
+      <AppContent />
+    </ProtectedRoute>
   );
 }
 

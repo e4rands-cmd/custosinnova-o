@@ -3,7 +3,7 @@ import { Frequency, CostItem } from '../types';
 import { PlusCircle, Info } from 'lucide-react';
 
 interface TabInputProps {
-  onAddCost: (cost: CostItem) => void;
+  onAddCost: (cost: Omit<CostItem, 'id'>) => void;
 }
 
 const CATEGORIES = [
@@ -25,8 +25,7 @@ const TabInput: React.FC<TabInputProps> = ({ onAddCost }) => {
     e.preventDefault();
     if (!designation || !amount) return;
 
-    const newCost: CostItem = {
-      id: crypto.randomUUID(),
+    const newCost = {
       designation,
       amount: parseFloat(amount),
       frequency,
