@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient'
-import type { User, AuthError, Session, Factor, AuthFlowMFAEnrollTOTP } from '@supabase/supabase-js'
+import type { User, AuthError, Session, Factor } from '@supabase/supabase-js'
 
 export interface AuthResult {
   data: {
@@ -10,24 +10,27 @@ export interface AuthResult {
 }
 
 export interface MFAEnrollResult {
-  data: AuthFlowMFAEnrollTOTP | null
+  data: {
+    id: string
+    totp: {
+      qr_code: string
+      secret: string
+      uri: string
+    }
+    friendly_name: string | null
+    factor_type: string
+  } | null
   error: AuthError | null
 }
 
 export interface MFAVerifyResult {
-  data: {
-    id: string
-    totpuri: string
-    verified: boolean
-  } | null
+  data: Record<string, unknown> | null
   error: AuthError | null
 }
 
 export interface AALResult {
   currentLevel: string | null
   nextLevel: string | null
-  currentFactor: Factor | null
-  nextFactor: Factor | null
 }
 
 export const authService = {
@@ -73,8 +76,6 @@ export const authService = {
       aal: {
         currentLevel: data.currentLevel,
         nextLevel: data.nextLevel,
-        currentFactor: data.currentFactor,
-        nextFactor: data.nextFactor,
       },
       error: null,
     }

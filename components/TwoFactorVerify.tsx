@@ -77,4 +77,5 @@ export default function TwoFactorVerify() {
         </div>
       </div>
     </div>
-  )
+  );
+}
